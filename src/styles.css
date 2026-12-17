@@ -1,0 +1,626 @@
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/fonts/Neue%20Montreal/NeueMontreal-Light.otf") format("opentype");
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/fonts/Neue%20Montreal/NeueMontreal-LightItalic.otf") format("opentype");
+    font-style: italic;
+    font-weight: 300;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/fonts/Neue%20Montreal/NeueMontreal-Regular.otf") format("opentype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/fonts/Neue%20Montreal/NeueMontreal-Italic.otf") format("opentype");
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/fonts/Neue%20Montreal/NeueMontreal-Medium.otf") format("opentype");
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/fonts/Neue%20Montreal/NeueMontreal-MediumItalic.otf") format("opentype");
+    font-style: italic;
+    font-weight: 500;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/fonts/Neue%20Montreal/NeueMontreal-Bold.otf") format("opentype");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Neue Montreal";
+    src: url("/fonts/Neue%20Montreal/NeueMontreal-BoldItalic.otf") format("opentype");
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+}
+
+:root {
+    font-family: "Neue Montreal", Arial, sans-serif;
+    color: #141518;
+    background: #f3f3f3;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    min-width: 320px;
+    min-height: 100%;
+    margin: 0;
+}
+
+body {
+    min-height: 100vh;
+}
+
+button {
+    font: inherit;
+}
+
+.page {
+    width: 100%;
+    min-height: 100vh;
+    margin: 0 auto;
+    /* padding-bottom: 80px; */
+    background: #f3f3f3;
+}
+
+.mito-section {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    padding: 100px 48px;
+}
+
+.mito-heading {
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 100px;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+}
+
+.mito-heading h2,
+.mito-heading p {
+    margin: 0;
+    font-family: "Neue Montreal", Arial, sans-serif;
+    font-weight: 400;
+}
+
+.mito-heading h2 {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 86px;
+    line-height: 1.1;
+}
+
+.mito-heading p {
+    flex: 0 1 480px;
+    align-self: flex-end;
+    max-width: 480px;
+    font-size: 18px;
+    line-height: 1.4;
+    text-align: left;
+}
+
+/* The pin wrapper must contain BOTH .main-content and its scroll buffer. */
+.main-content-pin {
+    position: relative;
+    width: 100%;
+}
+
+.main-content {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    min-height: 560px;
+    overflow: hidden;
+    background: #f3f3f3;
+}
+
+/* Scroll runway: increase this value for a longer organ-exploration sequence. */
+.main-content-scroll-buffer {
+    height: 150vh;
+}
+
+.hub-header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px 48px;
+    margin: 0;
+    background: rgb(243 243 243 / 96%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.hub-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 7px;
+    width: 100vw;
+    overflow: visible;
+    scrollbar-width: none;
+}
+
+.hub-nav::-webkit-scrollbar,
+.listings-panel::-webkit-scrollbar {
+    display: none;
+}
+
+.hub-progress {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 100vw;
+    height: 1px;
+    background: rgb(30 30 30 / 16%);
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+.hub-progress-fill {
+    width: 0;
+    height: 100%;
+    background: #1e1e1e;
+    transition: width 180ms ease;
+}
+
+.hub-tab {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 17px;
+    border: 1px solid #c6c7c9;
+    border-radius: 999px;
+    background: transparent;
+    color: #222326;
+    font-size: 16px;
+    font-weight: 400;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease,
+        border-color 160ms ease;
+}
+
+.hub-tab:hover {
+    border-color: #222;
+}
+
+.hub-tab.active {
+    border-color: #111;
+    background: #111;
+    color: #fff;
+}
+
+.hub-heading {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    grid-area: heading;
+    padding: 100px 0 36px;
+    margin: 0;
+    text-align: left;
+}
+
+.hub-heading h1 {
+    margin: 0;
+    font-size: clamp(32px, 4vw, 46px);
+    font-weight: 400;
+    letter-spacing: -1.6px;
+    line-height: 1;
+}
+
+.workspace {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(210px, 31%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+        "heading viewer"
+        "listings viewer";
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    column-gap: 28px;
+    row-gap: 0;
+    margin: 0;
+    padding: 0 48px;
+}
+
+.listings-panel {
+    grid-area: listings;
+    align-self: stretch;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+.hub-listings {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 6px 0 24px;
+}
+
+.listing-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: #fff;
+    color: #39404a;
+    font-size: 18px;
+    text-align: left;
+}
+
+.viewer-column {
+    position: relative;
+    top: auto;
+    z-index: 1;
+    grid-area: viewer;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    margin-top: 0;
+    transform: translateX(-40px);
+}
+
+.viewer-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+    overflow: hidden;
+    background: #f3f3f3;
+}
+
+.viewer-shell::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    height: 18%;
+    background: linear-gradient(to bottom, rgb(243 243 243 / 0), #f3f3f3);
+    content: "";
+    pointer-events: none;
+}
+
+.viewer-shell.is-body-highlighted canvas {
+    filter: drop-shadow(0 0 12px #9de0ff80);
+}
+
+.viewer-shell canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: transparent !important;
+}
+
+.viewer-shell.is-loading canvas {
+    visibility: hidden;
+}
+
+.viewer-shell.is-loading .organ-marker {
+    visibility: hidden;
+}
+
+.body-loader {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #f3f3f3;
+    color: #7d858d;
+    font-size: 12px;
+}
+
+.body-loader-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid #e4e6e8;
+    border-top-color: #a4abb2;
+    border-radius: 50%;
+    animation: body-spin 0.8s linear infinite;
+}
+
+@keyframes body-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.organ-marker {
+    position: relative;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    background: transparent;
+    pointer-events: none;
+}
+
+.organ-marker-button {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.organ-marker-icon {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 50%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #25272a;
+    font-size: 16px;
+    line-height: 1;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.organ-marker-label {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 6px);
+    display: none;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 50%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 2px 9px rgb(0 0 0 / 10%);
+    color: #24262a;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.2;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.organ-marker[data-side="left"] .organ-marker-label {
+    right: calc(100% + 6px);
+    left: auto;
+}
+
+.organ-marker.open .organ-marker-icon {
+    background: rgb(17 17 17 / 82%);
+    color: #fff;
+}
+
+.organ-marker.open .organ-marker-label {
+    display: flex;
+}
+
+.organ-marker-button:focus-visible .organ-marker-icon {
+    box-shadow: 0 0 0 2px #687f8c, 0 2px 8px rgb(0 0 0 / 10%);
+}
+
+.scroll-cue {
+    position: absolute;
+    right: 0;
+    bottom: 16px;
+    color: #94979b;
+    font-size: 7px;
+    letter-spacing: 0.06em;
+    pointer-events: none;
+}
+
+@media (max-width: 1366px) {
+    .hub-nav {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        overflow: visible;
+    }
+}
+
+@media (max-width: 900px) {
+    .mito-heading {
+        flex-direction: column;
+    }
+
+    .mito-heading h2,
+    .mito-heading p {
+        width: 100%;
+    }
+
+    .mito-heading p {
+        align-self: flex-start;
+    }
+
+    .mito-heading h2 {
+        font-size: clamp(42px, 8vw, 64px);
+    }
+}
+
+@media (max-width: 760px) {
+    .main-content {
+        position: relative;
+        top: auto;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .main-content-scroll-buffer {
+        height: 0;
+    }
+
+    .hub-header {
+        position: relative;
+        padding: 12px 16px;
+    }
+
+    .hub-heading {
+        padding: 24px 16px 12px;
+    }
+
+    .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            "heading"
+            "viewer"
+            "listings";
+        flex: 0 0 auto;
+        height: auto;
+        min-height: 0;
+        padding: 16px;
+    }
+
+    .hub-heading {
+        padding: 24px 0 12px;
+    }
+
+    .mito-section {
+        padding: 16px;
+    }
+
+    .mito-heading {
+        gap: 24px;
+    }
+
+    .mito-heading h2 {
+        font-size: clamp(42px, 11vw, 64px);
+    }
+
+    .mito-heading p {
+        font-size: 16px;
+    }
+
+
+    .hub-nav {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 6px;
+        overflow: visible;
+    }
+
+    .hub-tab {
+        min-height: 30px;
+        padding: 0 12px;
+        font-size: 16px;
+    }
+
+    .listings-panel {
+        order: 2;
+        max-height: none;
+        overflow: visible;
+    }
+
+    .hub-listings {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 16px 0;
+    }
+
+    .listing-pill {
+        min-height: 40px;
+        padding: 0 13px;
+        font-size: 16px;
+    }
+
+    .viewer-column {
+        position: relative;
+        top: auto;
+        z-index: auto;
+        order: 1;
+        height: min(60vh, 500px);
+        min-height: 340px;
+        margin-top: 0;
+        transform: none;
+    }
+
+    .viewer-shell {
+        min-height: 340px;
+    }
+
+    .scroll-cue {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 2s !important;
+        transition-duration: 0.01ms !important;
+    }
+}

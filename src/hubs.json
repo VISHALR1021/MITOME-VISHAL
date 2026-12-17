@@ -1,0 +1,191 @@
+{
+  "center": "Mitochondria",
+  "hubs": [
+    {
+      "name": "Skin",
+      "organ": {
+        "key": "body",
+        "label": "Full Body"
+      },
+      "listings": [
+        "Gum Health",
+        "Recovery Capacity",
+        "Inflammation",
+        "Elasticity",
+        "Cell Renewal",
+        "Healing",
+        "Barrier Function",
+        "Collagen",
+        "Hydration"
+      ]
+    },
+    {
+      "name": "Metabolism",
+      "organ": {
+        "key": "liver",
+        "label": "Liver"
+      },
+      "listings": [
+        "Resting Metabolic Rate",
+        "Muscle Energy",
+        "Fat Oxidation",
+        "Weight Loss / Gain",
+        "Body Composition",
+        "Metabolic Flexibility",
+        "Exercise Performance",
+        "Nutrient Partitioning",
+        "Recovery Capacity"
+      ]
+    },
+    {
+      "name": "Longevity",
+      "organ": {
+        "key": "body",
+        "label": "Full Body"
+      },
+      "listings": [
+        "Mitochondrial Renewal",
+        "Resilience",
+        "Biological Age",
+        "DNA Protection",
+        "Oxidative Balance",
+        "Healthy Aging",
+        "Cellular Repair"
+      ]
+    },
+    {
+      "name": "Digestion",
+      "organ": {
+        "key": "small_intestine",
+        "label": "Small Intestine"
+      },
+      "listings": [
+        "Gut Motility",
+        "Enzyme Activity",
+        "Large Intestine",
+        "Bile Flow",
+        "Small Intestine",
+        "Glucose Utilization",
+        "Stomach Acid",
+        "Nutrient Absorption",
+        "Microbiome"
+      ]
+    },
+    {
+    "name": "Hormones",
+    "organ": {
+        "key": "abdomen",
+        "label": "Abdominal Section"
+    },
+    "listings": [
+        "Cellular Signalling",
+        "Sex Hormones",
+        "Hormone Conversion",
+        "Adrenal Function",
+        "Ovulation",
+        "Insulin",
+        "Cortisol",
+        "Thyroid"
+    ]
+    },
+    {
+      "name": "Glucose",
+      "organ": {
+        "key": ["pancreas", "liver"],
+        "label": "Pancreas & Liver"
+      },
+      "listings": [
+        "Glucose Utilization",
+        "Glucose Uptake",
+        "Metabolic Flexibility",
+        "Insulin Sensitivity",
+        "Liver Output",
+        "Glycogen Storage",
+        "Muscle Utilization"
+      ]
+    },
+    {
+      "name": "Immunity",
+      "organ": {
+        "key": "body",
+        "label": "Full Body"
+      },
+      "listings": [
+        "Glycogen Storage",
+        "Infection Response",
+        "Cell Repair",
+        "Antioxidant Defence",
+        "Autoimmune Regulation",
+        "Immune Activation",
+        "Inflammation",
+        "Vitamin A Activation",
+        "Oxidative Stress"
+      ]
+    },
+    {
+      "name": "Mood",
+      "organ": {
+        "key": "brain",
+        "label": "Brain"
+      },
+      "listings": [
+        "Resilience",
+        "Serotonin",
+        "Parasympathetic Tone",
+        "Autonomic Balance",
+        "GABA",
+        "Dopamine",
+        "Stress Tolerance"
+      ]
+    },
+    {
+      "name": "Recovery",
+      "organ": {
+        "key": "body",
+        "label": "Full Body"
+      },
+      "listings": [
+        "Muscle Repair",
+        "Protein Synthesis",
+        "Wound Healing",
+        "Collagen Synthesis",
+        "Sleep Recovery",
+        "Cell Turnover",
+        "Inflammation Resolution"
+      ]
+    },
+    {
+      "name": "Brain",
+      "organ": {
+        "key": "brain",
+        "label": "Brain"
+      },
+      "listings": [
+        "Focus",
+        "Stress Response",
+        "Myelin",
+        "Synaptic Signaling",
+        "Memory",
+        "Mental Clarity",
+        "Neurotransmitters",
+        "Neuroinflammation"
+      ]
+    },
+    {
+      "name": "Cardiovascular",
+      "organ": {
+        "key": "heart",
+        "label": "Heart"
+      },
+      "listings": [
+        "Nitric Oxide",
+        "Heart Muscle",
+        "Vascular Tone",
+        "Endothelial Function",
+        "Cellular Oxygen Use",
+        "Blood Flow",
+        "Oxygen Delivery"
+      ]
+    }
+  ]
+}
