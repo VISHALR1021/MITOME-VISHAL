@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import BodyScene from "./BodyScene";
 import bodyMap from "./hubs.json";
 
-const anatomicalHubOrder = [
+const HUB_DISPLAY_ORDER = [
   "Immunity",
   "Brain",
   "Cardiovascular",
@@ -15,26 +15,7 @@ const anatomicalHubOrder = [
   "Longevity",
   "Hormones",
 ];
-const hubsByAnatomicalOrder = [...bodyMap.hubs].sort(
-  (first, second) =>
-    anatomicalHubOrder.indexOf(first.name) -
-    anatomicalHubOrder.indexOf(second.name),
-);
-const organMarkerKeys = [
-  ...new Set(
-    bodyMap.hubs.flatMap((hub) => {
-      const organKeys = Array.isArray(hub.organ.key)
-        ? hub.organ.key
-        : [hub.organ.key];
-      const additionalKeys = (hub.organ.additionalHighlights ?? []).map(
-        (highlight) => highlight.key,
-      );
-
-      return [...organKeys, ...additionalKeys];
-    }),
-  ),
-];
-const preferredHubOrder = [
+const ORGAN_HUB_PRIORITY = [
   "Recovery",
   "Brain",
   "Cardiovascular",
@@ -43,20 +24,43 @@ const preferredHubOrder = [
   "Hormones",
   "Glucose",
 ];
-const organHubByKey = new Map();
+const MIN_WHEEL_DELTA = 20;
+const WHEEL_IDLE_DELAY = 100;
+const TOUCH_SWIPE_THRESHOLD = 40;
+const PHONE_AND_TABLET_QUERY = "(max-width: 1024px)";
+const MOBILE_LAYOUT_QUERY = "(max-width: 900px)";
 
-preferredHubOrder.forEach((hubName) => {
-  const hub = bodyMap.hubs.find((item) => item.name === hubName);
-  if (!hub) return;
+function getHubOrganKeys(hub) {
+  return Array.isArray(hub.organ.key) ? hub.organ.key : [hub.organ.key];
+}
 
-  const organKeys = Array.isArray(hub.organ.key)
-    ? hub.organ.key
-    : [hub.organ.key];
+function getHubMarkerKeys(hub) {
   const additionalKeys = (hub.organ.additionalHighlights ?? []).map(
     (highlight) => highlight.key,
   );
 
-  [...organKeys, ...additionalKeys].forEach((key) => {
+  return [...getHubOrganKeys(hub), ...additionalKeys];
+}
+
+const orderedHubs = [...bodyMap.hubs].sort(
+  (first, second) =>
+    HUB_DISPLAY_ORDER.indexOf(first.name) -
+    HUB_DISPLAY_ORDER.indexOf(second.name),
+);
+if (orderedHubs.length === 0) {
+  throw new Error("No hubs are configured in src/hubs.json.");
+}
+
+const allOrganMarkerKeys = [
+  ...new Set(bodyMap.hubs.flatMap(getHubMarkerKeys)),
+];
+const organHubByKey = new Map();
+
+ORGAN_HUB_PRIORITY.forEach((hubName) => {
+  const hub = bodyMap.hubs.find((item) => item.name === hubName);
+  if (!hub) return;
+
+  getHubMarkerKeys(hub).forEach((key) => {
     if (!organHubByKey.has(key)) organHubByKey.set(key, hubName);
   });
 });
@@ -65,8 +69,17 @@ export default function App() {
   const [activeHubName, setActiveHubName] = useState("Immunity");
   const [selectedOrganKey, setSelectedOrganKey] = useState(null);
   const [isModelLoading, setIsModelLoading] = useState(true);
+  const hubNavRef = useRef(null);
+  const hubNavDragRef = useRef({
+    pointerId: null,
+    startX: 0,
+    startScrollLeft: 0,
+    hasDragged: false,
+  });
+  const suppressHubClickRef = useRef(false);
+  const workspaceTouchStartRef = useRef(null);
   const activeHubIndexRef = useRef(
-    hubsByAnatomicalOrder.findIndex((hub) => hub.name === "Immunity"),
+    orderedHubs.findIndex((hub) => hub.name === "Immunity"),
   );
 
   useEffect(() => {
@@ -75,54 +88,102 @@ export default function App() {
   }, []);
 
   const activeHub =
-    hubsByAnatomicalOrder.find((hub) => hub.name === activeHubName) ??
-    hubsByAnatomicalOrder[0];
-  const activeHubOrderIndex = hubsByAnatomicalOrder.findIndex(
+    orderedHubs.find((hub) => hub.name === activeHubName) ?? orderedHubs[0];
+  const activeHubIndex = orderedHubs.findIndex(
     (hub) => hub.name === activeHub.name,
   );
-  const hubProgress =
-    hubsByAnatomicalOrder.length > 1
-      ? Math.round(
-          (activeHubOrderIndex / (hubsByAnatomicalOrder.length - 1)) * 100,
-        )
+  const activeHubProgress =
+    orderedHubs.length > 1
+      ? Math.round((activeHubIndex / (orderedHubs.length - 1)) * 100)
       : 100;
-  const activeOrgan = activeHub?.organ ?? { key: "body", label: "Full Body" };
-  const hubOrganKeys = Array.isArray(activeOrgan.key)
-    ? activeOrgan.key
-    : [activeOrgan.key];
+  const hubOrganKeys = getHubOrganKeys(activeHub);
   const isSelectedGlucoseOrgan =
     activeHub.name === "Glucose" && hubOrganKeys.includes(selectedOrganKey);
-  const activeOrganKeys =
+  const highlightedOrganKeys =
     selectedOrganKey && !isSelectedGlucoseOrgan
       ? [selectedOrganKey]
       : hubOrganKeys;
-  const activeMarkerKeys = selectedOrganKey
+  const activeOrganMarkerKeys = selectedOrganKey
     ? [selectedOrganKey]
     : [hubOrganKeys[0]];
-  const highlightBody = activeOrganKeys.includes("body");
-  const focusKeys =
+  const isFullBodyHighlighted = highlightedOrganKeys.includes("body");
+  const cameraFocusKeys =
     selectedOrganKey && !isSelectedGlucoseOrgan
       ? [selectedOrganKey]
-      : [
-          ...hubOrganKeys,
-          ...(activeOrgan.additionalHighlights ?? []).map(
-            (highlight) => highlight.key,
-          ),
-        ];
+      : getHubMarkerKeys(activeHub);
+  const viewerClassName = [
+    "viewer-shell",
+    isModelLoading && "is-loading",
+    isFullBodyHighlighted && "is-body-highlighted",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-  const chooseHub = (hubName) => {
+  useEffect(() => {
+    if (!window.matchMedia(PHONE_AND_TABLET_QUERY).matches) return;
+
+    const nav = hubNavRef.current;
+    const activeTab = nav?.querySelector(".hub-tab.active");
+    if (!nav || !activeTab) return;
+
+    const navBounds = nav.getBoundingClientRect();
+    const activeTabBounds = activeTab.getBoundingClientRect();
+    nav.scrollTo({
+      left:
+        nav.scrollLeft +
+        activeTabBounds.left -
+        navBounds.left +
+        activeTabBounds.width / 2 -
+        nav.clientWidth / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }, [activeHubName]);
+
+  const selectHub = (hubName) => {
     activeHubIndexRef.current = Math.max(
-      hubsByAnatomicalOrder.findIndex((hub) => hub.name === hubName),
+      orderedHubs.findIndex((hub) => hub.name === hubName),
       0,
     );
     setActiveHubName(hubName);
     setSelectedOrganKey(null);
   };
 
-  const chooseOrgan = (organKey) => {
+  const handleWorkspaceTouchStart = (event) => {
+    const touch = event.touches[0];
+    workspaceTouchStartRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+    };
+  };
+
+  const handleWorkspaceTouchEnd = (event) => {
+    const start = workspaceTouchStartRef.current;
+    workspaceTouchStartRef.current = null;
+    if (!start) return;
+
+    const touch = event.changedTouches[0];
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (
+      Math.abs(deltaY) < TOUCH_SWIPE_THRESHOLD ||
+      Math.abs(deltaY) <= Math.abs(deltaX)
+    ) {
+      return;
+    }
+
+    const direction = deltaY < 0 ? 1 : -1;
+    const nextHubIndex = activeHubIndexRef.current + direction;
+    if (nextHubIndex < 0 || nextHubIndex >= orderedHubs.length) return;
+
+    selectHub(orderedHubs[nextHubIndex].name);
+  };
+
+  const selectOrgan = (organKey) => {
     const hubName = organHubByKey.get(organKey);
     if (hubName) {
-      activeHubIndexRef.current = hubsByAnatomicalOrder.findIndex(
+      activeHubIndexRef.current = orderedHubs.findIndex(
         (hub) => hub.name === hubName,
       );
       setActiveHubName(hubName);
@@ -130,72 +191,136 @@ export default function App() {
     setSelectedOrganKey(organKey);
   };
 
+  const handleHubNavPointerDown = (event) => {
+    if (
+      !window.matchMedia(PHONE_AND_TABLET_QUERY).matches ||
+      event.pointerType !== "mouse" ||
+      event.button !== 0
+    ) {
+      return;
+    }
+
+    suppressHubClickRef.current = false;
+    hubNavDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScrollLeft: event.currentTarget.scrollLeft,
+      hasDragged: false,
+    };
+
+    const captureTarget =
+      event.target instanceof HTMLElement ? event.target : event.currentTarget;
+    captureTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleHubNavPointerMove = (event) => {
+    const drag = hubNavDragRef.current;
+    if (drag.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - drag.startX;
+    if (Math.abs(deltaX) > 4) drag.hasDragged = true;
+    if (!drag.hasDragged) return;
+
+    event.currentTarget.scrollLeft = drag.startScrollLeft - deltaX;
+    event.preventDefault();
+  };
+
+  const handleHubNavPointerUp = (event) => {
+    const drag = hubNavDragRef.current;
+    if (drag.pointerId !== event.pointerId) return;
+
+    if (drag.hasDragged) {
+      suppressHubClickRef.current = true;
+      window.setTimeout(() => {
+        suppressHubClickRef.current = false;
+      }, 250);
+    }
+    drag.pointerId = null;
+  };
+
+  const handleHubNavPointerCancel = () => {
+    hubNavDragRef.current.pointerId = null;
+  };
+
+  const handleHubNavClickCapture = (event) => {
+    if (!suppressHubClickRef.current) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    suppressHubClickRef.current = false;
+  };
+
   useEffect(() => {
-    let accumulatedDelta = 0;
-    let accumulatedDirection = 0;
-    let wheelTimeout;
+    let wheelDelta = 0;
+    let wheelDirection = 0;
+    let wheelIdleTimer;
 
     const handleWheel = (event) => {
       if (event.ctrlKey || event.deltaY === 0) return;
 
-      const mainContent = document.querySelector(".main-content");
-      if (!mainContent) return;
+      const mainSection = document.querySelector(".body-map-experience");
+      if (!mainSection) return;
 
-      const mainContentTop = mainContent.getBoundingClientRect().top;
-      if (mainContentTop > 1) {
-        if (event.deltaY > 0 && event.deltaY >= mainContentTop) {
-          event.preventDefault();
-          window.scrollBy(0, mainContentTop);
+      const isMobileLayout = window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
+      if (isMobileLayout) {
+        if (!mainSection.contains(event.target)) return;
+      } else {
+        const mainSectionTop = mainSection.getBoundingClientRect().top;
+        if (mainSectionTop > 1) {
+          if (event.deltaY > 0 && event.deltaY >= mainSectionTop) {
+            event.preventDefault();
+            window.scrollBy(0, mainSectionTop);
+          }
+          return;
         }
-        return;
       }
 
       const direction = Math.sign(event.deltaY);
       const nextHubIndex = activeHubIndexRef.current + direction;
-      if (nextHubIndex < 0 || nextHubIndex >= hubsByAnatomicalOrder.length) {
-        window.clearTimeout(wheelTimeout);
-        accumulatedDelta = 0;
-        accumulatedDirection = 0;
+      if (nextHubIndex < 0 || nextHubIndex >= orderedHubs.length) {
+        window.clearTimeout(wheelIdleTimer);
+        wheelDelta = 0;
+        wheelDirection = 0;
         return;
       }
 
-      event.preventDefault();
-      if (direction !== accumulatedDirection) {
-        accumulatedDelta = 0;
-        accumulatedDirection = direction;
+      if (!isMobileLayout) event.preventDefault();
+      if (direction !== wheelDirection) {
+        wheelDelta = 0;
+        wheelDirection = direction;
       }
-      accumulatedDelta += Math.abs(event.deltaY);
-      window.clearTimeout(wheelTimeout);
-      wheelTimeout = window.setTimeout(() => {
-        if (accumulatedDelta >= 20) {
+      wheelDelta += Math.abs(event.deltaY);
+      window.clearTimeout(wheelIdleTimer);
+      wheelIdleTimer = window.setTimeout(() => {
+        if (wheelDelta >= MIN_WHEEL_DELTA) {
           const nextIndex = Math.min(
-            Math.max(activeHubIndexRef.current + accumulatedDirection, 0),
-            hubsByAnatomicalOrder.length - 1,
+            Math.max(activeHubIndexRef.current + wheelDirection, 0),
+            orderedHubs.length - 1,
           );
 
           if (nextIndex !== activeHubIndexRef.current) {
             activeHubIndexRef.current = nextIndex;
-            setActiveHubName(hubsByAnatomicalOrder[nextIndex].name);
+            setActiveHubName(orderedHubs[nextIndex].name);
             setSelectedOrganKey(null);
           }
         }
 
-        accumulatedDelta = 0;
-        accumulatedDirection = 0;
-      }, 100);
+        wheelDelta = 0;
+        wheelDirection = 0;
+      }, WHEEL_IDLE_DELAY);
     };
 
     window.addEventListener("wheel", handleWheel, { passive: false });
     return () => {
       window.removeEventListener("wheel", handleWheel);
-      window.clearTimeout(wheelTimeout);
+      window.clearTimeout(wheelIdleTimer);
     };
   }, []);
 
   return (
-    <main className="page">
+    <main className="body-map-page">
       <section className="mito-section" aria-labelledby="mito-heading">
-        <div className="mito-heading">
+        <header className="mito-heading">
           <h2 id="mito-heading">Everything starts in the mitochondria</h2>
           <p>
             Mitochondria produce the energy every cell depends on. When they
@@ -203,13 +328,25 @@ export default function App() {
             heart. Explore how one organelle connects to all the systems that
             matter most to your health.
           </p>
-        </div>
+        </header>
       </section>
 
-      <section className="main-content" aria-label="Main Content">
+      <section
+        className="body-map-experience"
+        aria-label="Body system exploration"
+      >
         <header className="hub-header">
-          <nav className="hub-nav" aria-label="Biological hubs">
-            {hubsByAnatomicalOrder.map((hub) => {
+          <nav
+            ref={hubNavRef}
+            className="hub-nav"
+            aria-label="Biological hubs"
+            onPointerDown={handleHubNavPointerDown}
+            onPointerMove={handleHubNavPointerMove}
+            onPointerUp={handleHubNavPointerUp}
+            onPointerCancel={handleHubNavPointerCancel}
+            onClickCapture={handleHubNavClickCapture}
+          >
+            {orderedHubs.map((hub) => {
               const isActive = activeHubName === hub.name;
 
               return (
@@ -217,7 +354,7 @@ export default function App() {
                   key={hub.name}
                   type="button"
                   className={`hub-tab ${isActive ? "active" : ""}`}
-                  onClick={() => chooseHub(hub.name)}
+                  onClick={() => selectHub(hub.name)}
                   aria-pressed={isActive}
                 >
                   {hub.name}
@@ -231,53 +368,54 @@ export default function App() {
             aria-label="Hub walkthrough progress"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={hubProgress}
-            aria-valuetext={`${activeHub.name}, hub ${activeHubOrderIndex + 1} of ${hubsByAnatomicalOrder.length}`}
+            aria-valuenow={activeHubProgress}
+            aria-valuetext={`${activeHub.name}, hub ${activeHubIndex + 1} of ${orderedHubs.length}`}
           >
             <div
               className="hub-progress-fill"
-              style={{ width: `${hubProgress}%` }}
+              style={{ width: `${activeHubProgress}%` }}
             />
           </div>
         </header>
 
-        <div className="workspace">
-          <div className="hub-heading">
+        <div
+          className="body-map-workspace"
+          onTouchStart={handleWorkspaceTouchStart}
+          onTouchEnd={handleWorkspaceTouchEnd}
+        >
+          <header className="hub-heading">
             <h1>{activeHub.name}</h1>
-          </div>
+          </header>
 
           <aside
             className="listings-panel"
             aria-label={`${activeHub.name} listings`}
           >
-            <div className="hub-listings">
-              {(activeHub?.listings ?? []).map((listing) => (
-                <span key={listing} className="listing-pill">
+            <ul className="hub-listings">
+              {activeHub.listings.map((listing) => (
+                <li key={listing} className="listing-pill">
                   {listing}
-                </span>
+                </li>
               ))}
-            </div>
+            </ul>
           </aside>
 
           <section className="viewer-column" aria-label="Interactive body map">
-            <div
-              className={`viewer-shell ${isModelLoading ? "is-loading" : ""} ${
-                highlightBody ? "is-body-highlighted" : ""
-              }`}
-              data-theme="light"
-            >
+            <div className={viewerClassName}>
               <BodyScene
-                highlightedKeys={highlightBody ? [] : activeOrganKeys}
-                highlightBody={highlightBody}
-                markerKeys={organMarkerKeys}
-                activeMarkerKeys={activeMarkerKeys}
-                focusKeys={focusKeys}
+                highlightedOrganKeys={
+                  isFullBodyHighlighted ? [] : highlightedOrganKeys
+                }
+                highlightFullBody={isFullBodyHighlighted}
+                organMarkerKeys={allOrganMarkerKeys}
+                activeOrganMarkerKeys={activeOrganMarkerKeys}
+                cameraFocusKeys={cameraFocusKeys}
                 activeHubName={activeHub.name}
                 showAbdominalGlow={
-                  activeHub?.name === "Hormones" ||
+                  activeHub.name === "Hormones" ||
                   selectedOrganKey === "abdomen"
                 }
-                onOrganSelect={chooseOrgan}
+                onOrganSelect={selectOrgan}
               />
 
               {isModelLoading && (
@@ -286,7 +424,7 @@ export default function App() {
                   role="status"
                   aria-label="Loading 3D body"
                 >
-                  <div className="body-loader-spinner" />
+                  <div className="body-loader-spinner" aria-hidden="true" />
                   <span>Loading body...</span>
                 </div>
               )}
@@ -294,7 +432,7 @@ export default function App() {
           </section>
         </div>
       </section>
-      <div className="main-content-scroll-buffer" aria-hidden="true" />
+      <div className="body-map-experience-scroll-buffer" aria-hidden="true" />
     </main>
   );
 }

@@ -72,12 +72,12 @@
       ]
     },
     {
-    "name": "Hormones",
-    "organ": {
+      "name": "Hormones",
+      "organ": {
         "key": "abdomen",
         "label": "Abdominal Section"
-    },
-    "listings": [
+      },
+      "listings": [
         "Cellular Signalling",
         "Sex Hormones",
         "Hormone Conversion",
@@ -86,7 +86,7 @@
         "Insulin",
         "Cortisol",
         "Thyroid"
-    ]
+      ]
     },
     {
       "name": "Glucose",

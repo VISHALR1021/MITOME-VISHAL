@@ -82,6 +82,11 @@ body,
     margin: 0;
 }
 
+html,
+body {
+    overflow-x: clip;
+}
+
 body {
     min-height: 100vh;
 }
@@ -90,17 +95,15 @@ button {
     font: inherit;
 }
 
-.page {
+.body-map-page {
     width: 100%;
     min-height: 100vh;
     margin: 0 auto;
-    /* padding-bottom: 80px; */
     background: #f3f3f3;
 }
 
 .mito-section {
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
+    width: 100%;
     padding: 100px 48px;
 }
 
@@ -138,13 +141,7 @@ button {
     text-align: left;
 }
 
-/* The pin wrapper must contain BOTH .main-content and its scroll buffer. */
-.main-content-pin {
-    position: relative;
-    width: 100%;
-}
-
-.main-content {
+.body-map-experience {
     position: sticky;
     top: 0;
     z-index: 20;
@@ -157,8 +154,7 @@ button {
     background: #f3f3f3;
 }
 
-/* Scroll runway: increase this value for a longer organ-exploration sequence. */
-.main-content-scroll-buffer {
+.body-map-experience-scroll-buffer {
     height: 150vh;
 }
 
@@ -173,6 +169,7 @@ button {
     min-height: 64px;
     padding: 12px 48px;
     margin: 0;
+    overflow: visible;
     background: rgb(243 243 243 / 96%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -184,7 +181,7 @@ button {
     align-items: flex-start;
     justify-content: flex-start;
     gap: 7px;
-    width: 100vw;
+    width: 100%;
     overflow: visible;
     scrollbar-width: none;
 }
@@ -197,12 +194,11 @@ button {
 .hub-progress {
     position: absolute;
     bottom: 0;
-    left: 50%;
-    width: 100vw;
+    left: 0;
+    width: 100%;
     height: 1px;
     background: rgb(30 30 30 / 16%);
     pointer-events: none;
-    transform: translateX(-50%);
 }
 
 .hub-progress-fill {
@@ -258,7 +254,7 @@ button {
     line-height: 1;
 }
 
-.workspace {
+.body-map-workspace {
     position: relative;
     display: grid;
     grid-template-columns: minmax(210px, 31%) minmax(0, 1fr);
@@ -291,6 +287,8 @@ button {
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
+    margin: 0;
+    list-style: none;
     padding: 6px 0 24px;
 }
 
@@ -469,27 +467,86 @@ button {
     box-shadow: 0 0 0 2px #687f8c, 0 2px 8px rgb(0 0 0 / 10%);
 }
 
-.scroll-cue {
-    position: absolute;
-    right: 0;
-    bottom: 16px;
-    color: #94979b;
-    font-size: 7px;
-    letter-spacing: 0.06em;
-    pointer-events: none;
-}
-
 @media (max-width: 1366px) {
     .hub-nav {
         flex-wrap: wrap;
         justify-content: flex-start;
+        gap: 8px 16px;
+        width: 100%;
         overflow: visible;
+    }
+
+    .mito-section {
+        padding: 64px 32px;
+    }
+
+    .mito-heading {
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .mito-heading h2 {
+        width: 100%;
+        font-size: clamp(52px, 7vw, 86px);
+    }
+
+    .mito-heading p {
+        flex: 0 1 auto;
+        align-self: flex-start;
+        width: 100%;
+        max-width: 680px;
+    }
+
+    .hub-header {
+        min-height: 0;
+        padding: 16px 32px;
+    }
+
+    .body-map-workspace {
+        column-gap: 24px;
+        row-gap: 24px;
+        padding-right: 32px;
+        padding-left: 32px;
+    }
+
+    .hub-heading {
+        padding-top: 64px;
+        padding-bottom: 24px;
+    }
+
+    .viewer-column {
+        transform: none;
+    }
+}
+
+@media (max-width: 1024px) {
+    .hub-nav {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        cursor: grab;
+        touch-action: pan-x pan-y;
+        user-select: none;
+    }
+
+    .hub-nav:active {
+        cursor: grabbing;
     }
 }
 
 @media (max-width: 900px) {
+    .mito-section {
+        padding: 32px 24px;
+    }
+
     .mito-heading {
         flex-direction: column;
+        gap: 24px;
     }
 
     .mito-heading h2,
@@ -504,10 +561,8 @@ button {
     .mito-heading h2 {
         font-size: clamp(42px, 8vw, 64px);
     }
-}
 
-@media (max-width: 760px) {
-    .main-content {
+    .body-map-experience {
         position: relative;
         top: auto;
         height: auto;
@@ -515,20 +570,17 @@ button {
         overflow: visible;
     }
 
-    .main-content-scroll-buffer {
+    .body-map-experience-scroll-buffer {
         height: 0;
     }
 
     .hub-header {
-        position: relative;
-        padding: 12px 16px;
+        position: sticky;
+        top: 0;
+        padding: 16px 16px;
     }
 
-    .hub-heading {
-        padding: 24px 16px 12px;
-    }
-
-    .workspace {
+    .body-map-workspace {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto auto auto;
         grid-template-areas:
@@ -538,45 +590,24 @@ button {
         flex: 0 0 auto;
         height: auto;
         min-height: 0;
-        padding: 16px;
+        padding: 16px 16px;
     }
 
     .hub-heading {
-        padding: 24px 0 12px;
-    }
-
-    .mito-section {
-        padding: 16px;
-    }
-
-    .mito-heading {
-        gap: 24px;
-    }
-
-    .mito-heading h2 {
-        font-size: clamp(42px, 11vw, 64px);
+        padding: 8px 0 0;
     }
 
     .mito-heading p {
         font-size: 16px;
     }
 
-
-    .hub-nav {
-        flex-wrap: wrap;
-        justify-content: flex-start;
-        gap: 6px;
-        overflow: visible;
-    }
-
     .hub-tab {
-        min-height: 30px;
-        padding: 0 12px;
-        font-size: 16px;
+        padding: 6px 10px;
+        font-size: 14px;
     }
 
     .listings-panel {
-        order: 2;
+        order: 1;
         max-height: none;
         overflow: visible;
     }
@@ -584,14 +615,20 @@ button {
     .hub-listings {
         flex-direction: row;
         flex-wrap: wrap;
-        gap: 7px;
-        padding: 16px 0;
+        gap: 16px;
+        padding: 0 0 24px;
     }
 
     .listing-pill {
-        min-height: 40px;
-        padding: 0 13px;
+        width: fit-content;
+        max-width: 100%;
+        min-height: 0;
+        padding: 6px 10px;
         font-size: 16px;
+        justify-content: flex-start;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .viewer-column {
@@ -609,8 +646,48 @@ button {
         min-height: 340px;
     }
 
-    .scroll-cue {
-        display: none;
+}
+
+@media (max-width: 760px) {
+    .mito-section {
+        padding: 24px 16px;
+    }
+
+    .hub-header {
+        padding: 10px 12px;
+    }
+
+    .body-map-workspace {
+        width: 100%;
+        grid-template-areas:
+            "heading"
+            "listings"
+            "viewer";
+        row-gap: 0;
+        padding: 0;
+    }
+
+    .hub-heading {
+        padding: 24px 16px 16px 14px;
+    }
+
+    .listings-panel {
+        padding: 0 14px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .mito-heading h2 {
+        font-size: clamp(36px, 11vw, 48px);
+    }
+
+    .hub-listings {
+        gap: 8px;
+        padding: 0;
+    }
+
+    .listing-pill {
+        flex: 0 1 auto;
     }
 }
 

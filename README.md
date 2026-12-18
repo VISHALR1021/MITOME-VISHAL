@@ -1,34 +1,44 @@
-# React + Vite
+# Mitochondrial Body Map
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive body map connecting mitochondrial health with major body
+systems. Choose a system to view its related topics and explore the highlighted
+areas on the 3D model.
 
-## 3D body model
+## Run locally
 
-The current test model is `public/models/new male body.glb`. It is a static
-mesh, so the scene normalizes it to the existing body height and position before
-applying the same glass skin material and mouth-cavity cover. The organ overlays
-use the same positions and sizes as the previous body model, mapped to the
-test model's scale.
+```sh
+npm install
+npm run dev
+```
 
-The previous mannequin in `public/models/human-base-rigged.glb` was the
+Create a production build with `npm run build`.
+
+## Using the map
+
+- Select a system pill to view its related topics and body highlights.
+- Select a `+` marker on the model to focus on that area.
+- On phones and tablets, swipe or drag the system row to see more systems.
+- On desktop, scroll through the explorer to move between systems.
+
+## Project files
+
+- `src/App.jsx` — page layout, system selection, and navigation.
+- `src/BodyScene.jsx` — 3D model, organ highlights, and camera controls.
+- `src/hubs.json` — system names, organ mappings, and related topics.
+- `src/styles.css` — page layout and responsive styles.
+- `public/models/new male body.glb` — body model used in the scene.
+
+## Model credits
+
+The scene scales and positions the body model before adding its glass appearance
+and organ highlights.
+
+The earlier body model in `public/models/human-base-rigged.glb` was the
 [Innerscene human base mesh](https://www.innerscene.com/tools/library/3d-parts/human-base-mesh-with-editable-53-bone-rig-8e7c8ab1),
 released under CC0 1.0.
 
-The existing organ-anchor positions are derived from `open-anatomy-3d`, whose
-model attribution is: Anatomy: BodyParts3D © The Database Center for Life
-Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs,
-HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by
+The organ highlight locations are based on `open-anatomy-3d`. Model attribution:
+Anatomy: BodyParts3D © The Database Center for Life Science
+(CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP
+(CC BY 4.0); female body: MakeHuman (CC0). Modified by
 [open-anatomy-3d](https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.

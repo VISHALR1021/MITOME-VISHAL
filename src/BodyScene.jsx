@@ -10,12 +10,12 @@ import {
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 
-const BODY_TARGET = [0, .92, 0];
+const BODY_CAMERA_TARGET = [0, 0.92, 0];
 const BODY_AURA_COLOR = "#7ab3ce";
 const BODY_VIEW_AZIMUTH = 0.2;
-const MANNEQUIN_MODEL_URL = "/models/new male body.glb";
-const CURRENT_BODY_HEIGHT = 1.681;
-const CURRENT_BODY_CENTER_Z = 0.131;
+const BODY_MODEL_URL = "/models/new male body.glb";
+const BODY_MODEL_HEIGHT = 1.681;
+const BODY_MODEL_CENTER_Z = 0.131;
 const ARM_RELAXED_ROTATION = 0.5;
 const LEG_STANCE_ROTATION = 0.1;
 const HAND_FINGER_CURL = [0.02, 0.03, 0.02];
@@ -79,10 +79,7 @@ function getBodyCameraOffset(distance) {
   );
 }
 
-// --------------------------------------------------
-// 1. ORGAN SILHOUETTES
-// Simplified SVG shapes, not realistic 3D organ meshes.
-// --------------------------------------------------
+// 2D silhouettes projected onto the 3D body surface.
 const ORGAN_SVGS = {
   liver: `
     <path d="
@@ -185,29 +182,12 @@ const ORGAN_SVGS = {
   `,
 };
 
-// --------------------------------------------------
-// GLOBAL ORGAN VISUAL STYLE
-// Change these values to style every organ at once.
-// --------------------------------------------------
-
-const ORGAN_GLOW_STYLE = {
+const ORGAN_OVERLAY_STYLE = {
   color: "#00fbff",
-
   fillOpacity: 0.35,
   glowOpacity: 0.8,
   blur: 90,
-
-  // Remove visible outlines
-  edgeColor: "#4afcff",
-  edgeOpacity: 0,
-  edgeWidth: 0,
-
-  opacity: 1,
 };
-
-// --------------------------------------------------
-// 2. CREATE A TRANSLUCENT GLASS BODY MATERIAL
-// --------------------------------------------------
 
 function createSkinMaterial() {
   const waveUniforms = {
@@ -226,11 +206,11 @@ function createSkinMaterial() {
     clearcoatRoughness: 0.025,
 
     emissive: "#d5eeff",
-    emissiveIntensity: 0.5,
+    emissiveIntensity: 0.05,
 
     transparent: true,
-    opacity: 100,
-    transmission: .75,
+    opacity: 0.9,
+    transmission: 0.75,
     thickness: 0.05,
     ior: 1.28,
     attenuationColor: "#d4e0ea",
@@ -293,7 +273,7 @@ function createOrganTexture(organKey) {
   const shape =
     ORGAN_SVGS[organKey] || '<ellipse cx="50" cy="50" rx="35" ry="28" />';
 
-  const style = ORGAN_GLOW_STYLE;
+  const style = ORGAN_OVERLAY_STYLE;
 
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg"
@@ -378,10 +358,6 @@ function createOrganTexture(organKey) {
   return texture;
 }
 
-// --------------------------------------------------
-// 4. BUILD THE BODY AND MAP EXISTING ORGAN POSITIONS
-// --------------------------------------------------
-
 function createSkinnedSurface(mesh) {
   const geometry = mesh.geometry.clone();
   const positions = geometry.getAttribute("position");
@@ -426,12 +402,24 @@ function createOrganBounds(bodyBounds) {
 }
 
 function getBodyBounds(root) {
-  const bounds = new THREE.Box3();
+  const meshes = [];
+
   root.traverse((object) => {
     if (!object.isMesh) return;
-    object.updateWorldMatrix(true, false);
+    meshes.push(object);
+  });
+
+  return getCombinedBounds(meshes);
+}
+
+function getCombinedBounds(objects) {
+  const bounds = new THREE.Box3();
+
+  objects.forEach((object) => {
+    object.updateMatrixWorld(true);
     bounds.union(new THREE.Box3().setFromObject(object));
   });
+
   return bounds;
 }
 
@@ -441,10 +429,10 @@ function normalizeStaticBody(root) {
   const sourceSize = sourceBounds.getSize(new THREE.Vector3());
 
   if (sourceSize.y <= 0) {
-    throw new Error("New male body has no measurable height");
+    throw new Error("Body model has no measurable height.");
   }
 
-  root.scale.multiplyScalar(CURRENT_BODY_HEIGHT / sourceSize.y);
+  root.scale.multiplyScalar(BODY_MODEL_HEIGHT / sourceSize.y);
   root.updateMatrixWorld(true);
 
   const normalizedBounds = getBodyBounds(root);
@@ -452,7 +440,7 @@ function normalizeStaticBody(root) {
 
   root.position.x -= normalizedCenter.x;
   root.position.y -= normalizedBounds.min.y;
-  root.position.z += CURRENT_BODY_CENTER_Z - normalizedCenter.z;
+  root.position.z += BODY_MODEL_CENTER_Z - normalizedCenter.z;
   root.updateMatrixWorld(true);
 }
 
@@ -460,13 +448,13 @@ function poseNeutralStance(root) {
   ["l", "r"].forEach((side) => {
     const thighName = `thigh_${side}`;
     const thigh = root.getObjectByName(thighName);
-    if (!thigh) throw new Error(`Missing mannequin rig bone: ${thighName}`);
+    if (!thigh) throw new Error(`Missing body-model bone: ${thighName}`);
     thigh.rotateZ(side === "l" ? LEG_STANCE_ROTATION : -LEG_STANCE_ROTATION);
 
     const upperArmName = `upperarm_${side}`;
     const upperArm = root.getObjectByName(upperArmName);
     if (!upperArm) {
-      throw new Error(`Missing mannequin rig bone: ${upperArmName}`);
+      throw new Error(`Missing body-model bone: ${upperArmName}`);
     }
     upperArm.rotateZ(
       side === "l" ? -ARM_RELAXED_ROTATION : ARM_RELAXED_ROTATION,
@@ -481,8 +469,8 @@ function poseNeutralStance(root) {
     const handName = `hand_${side}`;
     const hand = root.getObjectByName(handName);
     if (!lowerArm)
-      throw new Error(`Missing mannequin rig bone: ${lowerArmName}`);
-    if (!hand) throw new Error(`Missing mannequin rig bone: ${handName}`);
+      throw new Error(`Missing body-model bone: ${lowerArmName}`);
+    if (!hand) throw new Error(`Missing body-model bone: ${handName}`);
 
     const elbowPosition = lowerArm.getWorldPosition(new THREE.Vector3());
     const wristPosition = hand.getWorldPosition(new THREE.Vector3());
@@ -506,7 +494,7 @@ function poseNeutralStance(root) {
       HAND_FINGER_CURL.forEach((angle, jointIndex) => {
         const boneName = `${finger}_0${jointIndex + 1}_${side}`;
         const bone = root.getObjectByName(boneName);
-        if (!bone) throw new Error(`Missing mannequin rig bone: ${boneName}`);
+        if (!bone) throw new Error(`Missing body-model bone: ${boneName}`);
         bone.rotateX(angle);
         if (jointIndex === 0) {
           bone.rotateZ(
@@ -521,7 +509,7 @@ function poseNeutralStance(root) {
     HAND_THUMB_CURL.forEach((angle, jointIndex) => {
       const boneName = `thumb_0${jointIndex + 1}_${side}`;
       const bone = root.getObjectByName(boneName);
-      if (!bone) throw new Error(`Missing mannequin rig bone: ${boneName}`);
+      if (!bone) throw new Error(`Missing body-model bone: ${boneName}`);
       bone.rotateX(angle);
     });
   });
@@ -529,7 +517,7 @@ function poseNeutralStance(root) {
 
 function createMouthCavityFill(root, cavityCenter) {
   const head = root.getObjectByName("head");
-  if (!head) throw new Error("Missing mannequin rig bone: head");
+  if (!head) throw new Error("Missing body-model bone: head");
 
   const material = createSkinMaterial();
   material.transmission = 0;
@@ -576,11 +564,7 @@ function buildBody(scene) {
   }
   root.updateMatrixWorld(true);
 
-  const bodyBounds = new THREE.Box3();
-  surfaceMeshes.forEach((mesh) => {
-    mesh.updateMatrixWorld(true);
-    bodyBounds.union(new THREE.Box3().setFromObject(mesh));
-  });
+  const bodyBounds = getCombinedBounds(surfaceMeshes);
   const organBounds = createOrganBounds(bodyBounds);
 
   return {
@@ -590,10 +574,6 @@ function buildBody(scene) {
     organBounds,
   };
 }
-
-// --------------------------------------------------
-// 5. PROJECT A FLAT ORGAN SHAPE ONTO THE FRONT SKIN
-// --------------------------------------------------
 
 function createOrganOverlay(root, surfaceMeshes, bounds, organKey) {
   if (!bounds || bounds.isEmpty()) return null;
@@ -634,7 +614,7 @@ function createOrganOverlay(root, surfaceMeshes, bounds, organKey) {
 
   const normal = hit.face.normal.clone().applyMatrix3(normalMatrix).normalize();
 
-  // Orient the decal to match the skin surface.
+  // Align the organ projection with the skin surface.
   const orientation = new THREE.Euler().setFromQuaternion(
     new THREE.Quaternion().setFromUnitVectors(
       new THREE.Vector3(0, 0, 1),
@@ -642,18 +622,17 @@ function createOrganOverlay(root, surfaceMeshes, bounds, organKey) {
     ),
   );
 
-  // Size of the projected organ silhouette.
+  // Keep the projection slightly larger than its organ bounds.
   const width = Math.max(size.x * 1.18, 0.045);
   const height = Math.max(size.y * 1.18, 0.045);
 
-  const decalSize = new THREE.Vector3(width, height, 0.12);
+  const projectionSize = new THREE.Vector3(width, height, 0.12);
 
-  // Project the organ shape directly onto the skin mesh.
   const geometry = new DecalGeometry(
     hit.object,
     surfacePoint,
     orientation,
-    decalSize,
+    projectionSize,
   );
 
   // DecalGeometry produces world-space vertices.
@@ -665,16 +644,13 @@ function createOrganOverlay(root, surfaceMeshes, bounds, organKey) {
   const material = new THREE.MeshBasicMaterial({
     map: texture,
     transparent: true,
-    opacity: .9,
+    opacity: 0.9,
     side: THREE.DoubleSide,
-
     depthTest: true,
     depthWrite: false,
-
     polygonOffset: true,
     polygonOffsetFactor: -4,
     polygonOffsetUnits: -4,
-
     toneMapped: false,
   });
 
@@ -687,12 +663,8 @@ function createOrganOverlay(root, surfaceMeshes, bounds, organKey) {
   return overlay;
 }
 
-function createAbdominalDecal(root, surfaceMeshes) {
-  const bodyBounds = new THREE.Box3();
-
-  surfaceMeshes.forEach((mesh) => {
-    bodyBounds.union(new THREE.Box3().setFromObject(mesh));
-  });
+function createAbdominalGlow(root, surfaceMeshes) {
+  const bodyBounds = getCombinedBounds(surfaceMeshes);
 
   const bodySize = new THREE.Vector3();
   const bodyCenter = new THREE.Vector3();
@@ -738,10 +710,10 @@ function createAbdominalDecal(root, surfaceMeshes) {
     width="512" height="512" viewBox="0 0 512 512">
     <defs>
       <radialGradient id="glow">
-        <stop offset="0%" stop-color="${ORGAN_GLOW_STYLE.color}" stop-opacity="0.48"/>
-        <stop offset="45%" stop-color="${ORGAN_GLOW_STYLE.color}" stop-opacity="0.25"/>
-        <stop offset="75%" stop-color="${ORGAN_GLOW_STYLE.color}" stop-opacity="0.08"/>
-        <stop offset="100%" stop-color="${ORGAN_GLOW_STYLE.color}" stop-opacity="0"/>
+        <stop offset="0%" stop-color="${ORGAN_OVERLAY_STYLE.color}" stop-opacity="0.48"/>
+        <stop offset="45%" stop-color="${ORGAN_OVERLAY_STYLE.color}" stop-opacity="0.25"/>
+        <stop offset="75%" stop-color="${ORGAN_OVERLAY_STYLE.color}" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="${ORGAN_OVERLAY_STYLE.color}" stop-opacity="0"/>
       </radialGradient>
     </defs>
     <ellipse cx="256" cy="256" rx="245" ry="245" fill="url(#glow)"/>
@@ -754,7 +726,7 @@ function createAbdominalDecal(root, surfaceMeshes) {
 
   texture.colorSpace = THREE.SRGBColorSpace;
 
-  const decalSize = new THREE.Vector3(
+  const projectionSize = new THREE.Vector3(
     (bodySize.y * ANATOMY_REFERENCE_WIDTH * 0.5) / ANATOMY_REFERENCE_HEIGHT,
     bodySize.y * 0.25,
     0.35,
@@ -764,7 +736,7 @@ function createAbdominalDecal(root, surfaceMeshes) {
     hit.object,
     hit.point,
     orientation,
-    decalSize,
+    projectionSize,
   );
 
   root.updateMatrixWorld(true);
@@ -783,17 +755,13 @@ function createAbdominalDecal(root, surfaceMeshes) {
     toneMapped: false,
   });
 
-  const decal = new THREE.Mesh(geometry, material);
+  const abdominalGlow = new THREE.Mesh(geometry, material);
 
-  decal.renderOrder = 4;
-  root.add(decal);
+  abdominalGlow.renderOrder = 4;
+  root.add(abdominalGlow);
 
-  return decal;
+  return abdominalGlow;
 }
-
-// --------------------------------------------------
-// 6. MALE BODY MODEL
-// --------------------------------------------------
 
 function animateGlow(
   mesh,
@@ -815,7 +783,7 @@ function animateGlow(
     : minOpacity;
 }
 
-function OrganMarker({ organKey, position, label, side, active, onClick }) {
+function OrganMarker({ organKey, position, label, side, active, onSelect }) {
   return (
     <Html center position={position} zIndexRange={[20, 0]}>
       <div
@@ -830,7 +798,7 @@ function OrganMarker({ organKey, position, label, side, active, onClick }) {
           aria-expanded={active}
           onClick={(event) => {
             event.stopPropagation();
-            onClick();
+            onSelect();
           }}
         >
           <span className="organ-marker-icon" aria-hidden="true">
@@ -844,16 +812,16 @@ function OrganMarker({ organKey, position, label, side, active, onClick }) {
 }
 
 function BodyModel({
-  highlightedKeys = [],
-  markerKeys = [],
-  activeMarkerKeys = [],
-  focusKeys = [],
+  highlightedOrganKeys = [],
+  organMarkerKeys = [],
+  activeOrganMarkerKeys = [],
+  cameraFocusKeys = [],
   activeHubName = "",
-  highlightBody = false,
+  highlightFullBody = false,
   showAbdominalGlow = false,
   onOrganSelect,
 }) {
-  const { scene } = useGLTF(MANNEQUIN_MODEL_URL);
+  const { scene } = useGLTF(BODY_MODEL_URL);
   const viewportSize = useThree((state) => state.size);
 
   const { root, skinMeshes, surfaceMeshes, organBounds } = useMemo(
@@ -861,10 +829,7 @@ function BodyModel({
     [scene],
   );
   const bodyWaveRange = useMemo(() => {
-    const bounds = new THREE.Box3();
-    surfaceMeshes.forEach((mesh) =>
-      bounds.union(new THREE.Box3().setFromObject(mesh)),
-    );
+    const bounds = getCombinedBounds(surfaceMeshes);
 
     return {
       minY: bounds.min.y,
@@ -890,10 +855,7 @@ function BodyModel({
   const additionalOrganOverlays = useRef({});
 
   const organMarkers = useMemo(() => {
-    const bodyBounds = new THREE.Box3();
-    surfaceMeshes.forEach((mesh) =>
-      bodyBounds.union(new THREE.Box3().setFromObject(mesh)),
-    );
+    const bodyBounds = getCombinedBounds(surfaceMeshes);
 
     if (bodyBounds.isEmpty()) return [];
 
@@ -902,7 +864,7 @@ function BodyModel({
     const bodyWidth =
       (bodySize.y * ANATOMY_REFERENCE_WIDTH) / ANATOMY_REFERENCE_HEIGHT;
 
-    return markerKeys.flatMap((key) => {
+    return organMarkerKeys.flatMap((key) => {
       const bounds = organBounds[key];
       const isBodyMarker = key === "body";
       const center =
@@ -938,14 +900,11 @@ function BodyModel({
 
       return [{ key, label, position, side }];
     });
-  }, [markerKeys, organBounds, surfaceMeshes]);
+  }, [organMarkerKeys, organBounds, surfaceMeshes]);
 
-  const focusKeySignature = focusKeys.join("|");
+  const focusKeySignature = cameraFocusKeys.join("|");
   const focusView = useMemo(() => {
-    const bodyBounds = new THREE.Box3();
-    surfaceMeshes.forEach((mesh) =>
-      bodyBounds.union(new THREE.Box3().setFromObject(mesh)),
-    );
+    const bodyBounds = getCombinedBounds(surfaceMeshes);
 
     if (bodyBounds.isEmpty()) return null;
 
@@ -1049,14 +1008,14 @@ function BodyModel({
     };
   }, [focusView]);
 
-  const abdominalDecal = useMemo(
-    () => createAbdominalDecal(root, surfaceMeshes),
+  const abdominalGlow = useMemo(
+    () => createAbdominalGlow(root, surfaceMeshes),
     [root, surfaceMeshes],
   );
 
   // Keep visibility controlled by the selected hub.
   useEffect(() => {
-    const selectedKeys = new Set(highlightedKeys);
+    const selectedKeys = new Set(highlightedOrganKeys);
 
     selectedKeys.forEach((key) => {
       if (organOverlays[key] || additionalOrganOverlays.current[key]) return;
@@ -1082,13 +1041,19 @@ function BodyModel({
         }
       },
     );
-  }, [organOverlays, highlightedKeys, root, surfaceMeshes, organBounds]);
+  }, [
+    organOverlays,
+    highlightedOrganKeys,
+    root,
+    surfaceMeshes,
+    organBounds,
+  ]);
 
   useEffect(() => {
-    if (abdominalDecal) {
-      abdominalDecal.visible = showAbdominalGlow;
+    if (abdominalGlow) {
+      abdominalGlow.visible = showAbdominalGlow;
     }
-  }, [abdominalDecal, showAbdominalGlow]);
+  }, [abdominalGlow, showAbdominalGlow]);
 
   // Animate all glow targets through the same helper.
   useFrame((state, delta) => {
@@ -1111,7 +1076,7 @@ function BodyModel({
 
     let bodyWaveCenterY = bodyWaveRange.maxY;
     let bodyWaveIntensity = 0;
-    if (highlightBody) {
+    if (highlightFullBody) {
       if (bodyWaveStartTime.current === null) bodyWaveStartTime.current = time;
       const progress = ((time - bodyWaveStartTime.current) / 8) % 1;
       const easedProgress = 0.5 - 0.5 * Math.cos(Math.PI * progress);
@@ -1130,7 +1095,9 @@ function BodyModel({
       materials.forEach((material) => {
         if (!material?.isMeshPhysicalMaterial) return;
 
-        material.emissive.set(highlightBody ? BODY_AURA_COLOR : "#79dbff75");
+        material.emissive.set(
+          highlightFullBody ? BODY_AURA_COLOR : "#79dbff",
+        );
 
         material.emissiveIntensity = 0.05;
         material.opacity = 0.9;
@@ -1174,8 +1141,8 @@ function BodyModel({
     });
 
     // Abdominal glow uses the same pulse function.
-    if (abdominalDecal?.visible) {
-      animateGlow(abdominalDecal, {
+    if (abdominalGlow?.visible) {
+      animateGlow(abdominalGlow, {
         time,
         speed: 2.5,
         phase: Math.PI * 1.1,
@@ -1190,7 +1157,7 @@ function BodyModel({
     <>
       <primitive object={root} />
       {organMarkers.map(({ key, label, position, side }) => {
-        const isActive = activeMarkerKeys.includes(key);
+        const isActive = activeOrganMarkerKeys.includes(key);
 
         return (
           <OrganMarker
@@ -1200,7 +1167,7 @@ function BodyModel({
             side={side}
             position={position}
             active={isActive}
-            onClick={() => onOrganSelect(key)}
+            onSelect={() => onOrganSelect(key)}
           />
         );
       })}
@@ -1208,19 +1175,15 @@ function BodyModel({
   );
 }
 
-// --------------------------------------------------
-// 7. MAIN BODY SCENE
-// --------------------------------------------------
-
 export default function BodyScene({
-  highlightedKeys = [],
-  markerKeys = [],
-  activeMarkerKeys = [],
-  focusKeys = [],
+  highlightedOrganKeys = [],
+  organMarkerKeys = [],
+  activeOrganMarkerKeys = [],
+  cameraFocusKeys = [],
   activeHubName = "",
-  highlightBody = false,
+  highlightFullBody = false,
   showAbdominalGlow = false,
-  onOrganSelect = () => { },
+  onOrganSelect,
 }) {
   return (
     <Canvas
@@ -1293,25 +1256,25 @@ export default function BodyScene({
       />
       <pointLight
         position={[0, -1, 0]}
-        color="#d8ffff81"
+        color="#d8ffff"
         intensity={2}
         distance={4}
       />
 
       <BodyModel
-        highlightedKeys={highlightedKeys}
-        markerKeys={markerKeys}
-        activeMarkerKeys={activeMarkerKeys}
-        focusKeys={focusKeys}
+        highlightedOrganKeys={highlightedOrganKeys}
+        organMarkerKeys={organMarkerKeys}
+        activeOrganMarkerKeys={activeOrganMarkerKeys}
+        cameraFocusKeys={cameraFocusKeys}
         activeHubName={activeHubName}
-        highlightBody={highlightBody}
+        highlightFullBody={highlightFullBody}
         showAbdominalGlow={showAbdominalGlow}
         onOrganSelect={onOrganSelect}
       />
 
       <OrbitControls
         makeDefault
-        target={BODY_TARGET}
+        target={BODY_CAMERA_TARGET}
         enableDamping
         enableZoom={false}
         enablePan={false}
@@ -1326,4 +1289,4 @@ export default function BodyScene({
   );
 }
 
-useGLTF.preload(MANNEQUIN_MODEL_URL);
+useGLTF.preload(BODY_MODEL_URL);
